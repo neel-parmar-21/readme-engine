@@ -13,11 +13,15 @@ DESIGN = ROOT / "src/design"
 PALETTE = json.loads((DESIGN / "palette.json").read_text(encoding="utf-8"))
 OUTLINES = json.loads((DESIGN / "geist-mono-outlines.json").read_text(encoding="utf-8"))
 ICONS = json.loads((DESIGN / "icons.json").read_text(encoding="utf-8"))
+TYPE = json.loads((DESIGN / "typography.json").read_text(encoding="utf-8"))
 BG, RULE, MUTE, SECONDARY, INK = (
     PALETTE[key] for key in ("background", "separator", "muted", "secondary", "text")
 )
 NS = "http://www.w3.org/2000/svg"
 GLYPH_PATH = re.compile(r'<path transform="(translate\([-\d.]+\))" d="([^"]+)"/>')
+CHAPTER_SIZE, BODY_SIZE, DETAIL_SIZE, EMPHASIS_SIZE = (TYPE[key] for key in ("chapter", "body", "detail", "emphasis"))
+HEADING_BASELINE = 116
+HEADING_LEADING = 54
 
 
 def number(value):
@@ -35,7 +39,8 @@ def label(value, x, y, size, fill=INK, weight=400, tracking=0, align="left"):
         if path:
             paths.append(f'<path transform="translate({number(x / scale)})" d="{path}"/>')
         x += advance * scale + tracking
-    return f'<g fill="{fill}" transform="translate(0 {y}) scale({number(scale)} -{number(scale)})">{"".join(paths)}</g>'
+    glyph_scale = f"{scale:.6f}".rstrip("0").rstrip(".")
+    return f'<g fill="{fill}" transform="translate(0 {y}) scale({glyph_scale} -{glyph_scale})">{"".join(paths)}</g>'
 
 
 def svg(width, height, title, description, body):
@@ -106,12 +111,19 @@ def chrome_line(value, x, y, size, tracking=0, motion=False, weight=700, key="wo
     return f'<defs>{masked}</defs><g mask="url(#{key})"><rect {frame} fill="{base}"/>{highlight}</g>'
 
 
-def opening_line(value, x, y, size, tracking, motion):
-    return chrome_line(value, x, y, size, tracking, motion, 500, "headline-first", "#A3A3AF")
+def section_line(value, x, y, motion, **style):
+    return chrome_line(value, x, y, motion=motion, **TYPE["heading"], **style)
+
+
+def section_headline(first, second, motion):
+    return (
+        section_line(first, 50, HEADING_BASELINE, motion, key="headline-first", base="#A3A3AF")
+        + section_line(second, 50, HEADING_BASELINE + HEADING_LEADING, motion)
+    )
 
 
 def chapter(index, name):
-    return line(0, .5, 900, .5) + label(f"{index} / {name}", 54, 52, 25, SECONDARY, tracking=.3)
+    return line(0, .5, 900, .5) + label(f"{index} / {name}", 54, 52, CHAPTER_SIZE, SECONDARY, tracking=.3)
 
 
 def cursor(x, y, motion):
@@ -162,7 +174,7 @@ def sculpture(motion):
       </linearGradient>
       {reflection}
     </defs>
-    <g transform="translate(574 145) rotate(-8 128 100)"><g>{move}<g>{tilt}
+    <g transform="translate(624 137) scale(.60) rotate(-8 128 100)"><g>{move}<g>{tilt}
        {layers}<use href="#code-face" fill="url(#code-metal)" stroke="#C6C6D0" stroke-width="1.5"
        stroke-linejoin="round"/>{glare}
        <path d="M76 42L7 91M136 30L154 38M179 42L248 91" fill="none" stroke="#FFF" opacity=".52"/>
@@ -173,31 +185,30 @@ def hero(motion):
     header = "".join(f'<circle cx="{x}" cy="35" r="4" fill="{c}"/>'
                      for x, c in ((54, "#8D8D96"), (69, "#62626C"), (84, "#404049")))
     body = f'''{chrome(motion)}
-      {header}{label('neel / personal space', 106, 41, 20, SECONDARY)}
-      {status(682, 35, motion)}{label('session active', 846, 41, 18, SECONDARY, align='right')}
-      {line(54, 66, 846, 66)}{label('~ $ whoami', 54, 132, 25, SECONDARY)}
-      {chrome_line('neel', 47, 246, 128, -5, motion, key='neel')}
-      {chrome_line('parmar', 47, 351, 128, -5, motion, key='parmar')}
+      {header}{label('neel / personal space', 106, 41, DETAIL_SIZE, SECONDARY)}
+      {status(650, 35, motion)}{label('session active', 846, 41, DETAIL_SIZE, SECONDARY, align='right')}
+      {line(54, 66, 846, 66)}{label('~ $ whoami', 54, 116, DETAIL_SIZE, SECONDARY)}
+      {chrome_line('neel', 50, 178, motion=motion, key='neel', **TYPE["name"])}
+      {chrome_line('parmar', 50, 234, motion=motion, key='parmar', **TYPE["name"])}
       {sculpture(motion)}
-      {label('where logic meets imagination.', 54, 434, 27, INK, 500)}{cursor(550, 416, motion)}
-      {line(54, 480, 846, 480)}
-      {label('student / developer / design enthusiast', 54, 524, 23, SECONDARY)}
-      {label('est. 2026', 846, 524, 23, SECONDARY, align='right')}'''
-    return svg(900, 574, "Neel Parmar",
+      {label('where logic meets imagination.', 54, 291, BODY_SIZE, INK, 500)}{cursor(497, 275, motion)}
+      {line(54, 330, 846, 330)}
+      {label('student / developer / design enthusiast', 54, 369, DETAIL_SIZE, SECONDARY)}
+      {label('est. 2026', 846, 369, DETAIL_SIZE, SECONDARY, align='right')}'''
+    return svg(900, 417, "Neel Parmar",
                "Where logic meets imagination. Student, developer and design enthusiast. Est. 2026.", body)
 
 
 def introduction(motion):
     body = (chapter("01", "a little about me") + chrome(motion)
-            + opening_line("a work", 50, 138, 72, -2, motion)
-            + chrome_line("in progress.", 50, 216, 72, -2, motion)
-            + label("exploring the intersection of technology,", 54, 273, 26, SECONDARY)
-            + label("logic and design.", 54, 306, 26, SECONDARY)
-            + line(54, 344, 846, 344)
-            + label("computer science engineering", 54, 390, 29, INK, 500)
-            + label("CodingGita", 54, 425, 24, SECONDARY)
-            + label("2026—30", 846, 400, 40, SECONDARY, 500, align="right"))
-    return svg(900, 493, "A little about me",
+            + section_headline("a work", "in progress.", motion)
+            + label("exploring the intersection of technology,", 54, 218, BODY_SIZE, SECONDARY)
+            + label("logic and design.", 54, 247, BODY_SIZE, SECONDARY)
+            + line(54, 280, 846, 280)
+            + label("computer science engineering", 54, 320, EMPHASIS_SIZE, INK, 500)
+            + label("CodingGita", 54, 352, DETAIL_SIZE, SECONDARY)
+            + label("2026—30", 846, 330, EMPHASIS_SIZE, SECONDARY, 500, align="right"))
+    return svg(900, 412, "A little about me",
                "A work in progress. Exploring the intersection of technology, logic and design. "
                "B.Tech Computer Science Engineering at CodingGita, 2026 to 2030. UI/UX design interest.", body)
 
@@ -216,53 +227,50 @@ def toolkit(motion):
       <stop offset=".51" stop-color="#E8E8ED"/><stop offset=".57" stop-color="#888893"/>
       <stop offset=".84" stop-color="#CDCDD5"/><stop offset="1" stop-color="#E8E8ED"/>
     </linearGradient></defs>'''
-    body += opening_line("the tools behind", 50, 134, 64, -1.9, motion)
-    body += chrome_line("the ideas.", 50, 205, 71, -2, motion)
+    body += section_headline("the tools behind", "the ideas.", motion)
     names = ("HTML", "CSS", "JavaScript", "Python", "Figma", "Git", "GitHub", "VS Code")
     for index, (name, key) in enumerate(zip(names, ICONS)):
         col, row = index % 4, index // 4
-        x, y = 153 + col * 198, 263 + row * 130
+        x, y = 153 + col * 198, 220 + row * 116
         glow = animate("opacity", ".60;.96;.60;.60", 6.8, "0;.15;.33;1", f"-{index * .84}s") if motion else ""
         body += f'<g opacity=".83">{icon(key, x - 21, y, 42, "url(#icon-metal)")}{glow}</g>'
-        body += label(name, x, y + 81, 26, INK, 500, align="center")
+        body += label(name, x, y + 74, BODY_SIZE, INK, 500, align="center")
     for x in (252, 450, 648):
-        body += line(x, 250, x, 490)
-    body += line(54, 368, 846, 368)
-    body += label("UI/UX design", 54, 529, 24, SECONDARY)
-    return svg(900, 595, "My creative toolkit",
+        body += line(x, 207, x, 432)
+    body += line(54, 316, 846, 316)
+    body += label("UI/UX design", 54, 471, DETAIL_SIZE, SECONDARY)
+    return svg(900, 530, "My creative toolkit",
                "The tools behind the ideas: HTML, CSS, JavaScript, Python, Figma, Git, GitHub, and Visual Studio Code. UI/UX design.",
                body)
 
 
 def interests(motion):
     body = chapter("03", "beyond the familiar") + chrome(motion)
-    body += opening_line("curiosity has", 50, 133, 69, -2, motion)
-    body += chrome_line("no limits.", 50, 210, 74, -2.2, motion)
+    body += section_headline("curiosity has", "no limits.", motion)
     for index, interest in enumerate(("full-stack", "artificial intelligence", "problem-solving", "app development")):
-        x, y = (54 if index % 2 == 0 else 463), (268 + index // 2 * 86)
+        x, y = (54 if index % 2 == 0 else 463), (222 + index // 2 * 80)
         body += line(x, y - 12, x + 383, y - 12)
         glow = animate("opacity", ".30;.9;.30;.30", 7.5, "0;.17;.33;1", f"-{index * 1.64}s") if motion else ""
         body += f'<g opacity=".64">{line(x, y - 12, x + 41, y - 12, INK)}{glow}</g>'
-        body += label(f"0{index + 1} —", x, y + 32, 20, SECONDARY)
-        body += label(interest, x + 57, y + 32, 23, INK, 500)
-    body += label("new interests. new possibilities.", 54, 471, 26, SECONDARY)
-    return svg(900, 526, "Beyond the familiar", "Curiosity has no limits. "
+        body += label(f"0{index + 1} —", x, y + 30, DETAIL_SIZE, SECONDARY)
+        body += label(interest, x + 60, y + 30, DETAIL_SIZE, INK, 500)
+    body += label("new interests. new possibilities.", 54, 402, BODY_SIZE, SECONDARY)
+    return svg(900, 457, "Beyond the familiar", "Curiosity has no limits. "
                "Exploring full-stack development, artificial intelligence and machine learning, "
                "problem-solving including data structures and algorithms, and app development.", body)
 
 
 def progress(motion):
     body = (chapter("04", "traces of progress") + chrome(motion)
-            + opening_line("small steps.", 50, 135, 69, -1.9, motion)
-            + chrome_line("consistent progress.", 50, 204, 63, -2.2, motion))
-    return svg(900, 262, "Traces of progress", "Small steps. Consistent progress. GitHub activity follows.", body)
+            + section_headline("small steps.", "consistent progress.", motion))
+    return svg(900, 221, "Traces of progress", "Small steps. Consistent progress. GitHub activity follows.", body)
 
 
 def timeline(motion, year):
     xs = (86, 268, 450, 632, 814)
     body = (chapter("05", "the road ahead") + chrome(motion)
-            + opening_line("the story", 50, 135, 69, -2, motion)
-            + chrome_line("is just beginning.", 50, 210, 68, -2.1, motion)
+            + section_headline("the story", "is just beginning.", motion)
+            + '<g transform="translate(0 -45)">'
             + line(xs[0], 329, xs[-1], 329, "#53535D"))
     if motion:
         travel = ('<animateTransform attributeName="transform" type="translate" '
@@ -287,54 +295,54 @@ def timeline(motion, year):
             keys = f"0;{center - .065:.4f};{center:.4f};{center + .065:.4f};1"
             pulse = animate("opacity", "0;0;.95;0;0", 7.4, keys)
             body += f'<circle cx="{x}" cy="329" r="7" opacity="0" fill="#FFF">{pulse}</circle>'
-        body += label(milestone, x, 375, 23, color, align="center")
+        body += label(milestone, x, 375, BODY_SIZE, color, align="center")
         stage_label = "current" if current else ("planned" if stage > year else "")
         if stage_label:
-            body += label(stage_label, x, 404, 18, SECONDARY, align="center")
-    body += label("2030 and beyond.", 54, 470, 26, SECONDARY) + cursor(314, 453, motion)
+            body += label(stage_label, x, 406, DETAIL_SIZE, SECONDARY, align="center")
+    body += label("2030 and beyond.", 54, 470, BODY_SIZE, SECONDARY) + cursor(295, 453, motion) + "</g>"
     desc = ("The story is just beginning. Academic milestones: 2026 foundation, 2027 build, "
             "2028 expand, 2029 experience, and 2030 graduate. Future stages are planned. "
             f"Current marked stage: {year}." if 2026 <= year <= 2030
             else "Academic plan: 2026 foundation, 2027 build, 2028 expand, 2029 experience, 2030 graduate.")
-    return svg(900, 533, "The road ahead", desc, body)
+    return svg(900, 488, "The road ahead", desc, body)
 
 
 def philosophy(motion):
     body = chapter("06", "the mindset") + chrome(False)
     for index, word in enumerate(("learn.", "build.", "improve.", "create.")):
-        x, y = (50 if index % 2 == 0 else 463), (152 + index // 2 * 103)
+        x, y = (50 if index % 2 == 0 else 463), (HEADING_BASELINE + index // 2 * 66)
         sheen = f"sheen-mindset-{index}"
         if motion:
             body += (f'<defs><linearGradient id="{sheen}" href="#sheen">{heading_sweep(.25 + index * .25)}'
                      '</linearGradient></defs>')
-        body += chrome_line(word, x, y, 77, -2.8, motion, key=f"mindset-{index}", sheen=sheen)
-    body += line(54, 294, 846, 294)
-    body += label("understand before building.", 54, 344, 26, SECONDARY)
-    body += label("improve with every commit.", 54, 379, 26, SECONDARY)
-    return svg(900, 443, "The mindset", "Learn. Build. Improve. Create. Understand before building. Improve with every commit.",
+        body += section_line(word, x, y, motion, key=f"mindset-{index}", sheen=sheen)
+    body += line(54, 221, 846, 221)
+    body += label("understand before building.", 54, 266, BODY_SIZE, SECONDARY)
+    body += label("improve with every commit.", 54, 298, BODY_SIZE, SECONDARY)
+    return svg(900, 356, "The mindset", "Learn. Build. Improve. Create. Understand before building. Improve with every commit.",
                body)
 
 
 def footer(motion):
     body = chapter("07", "to be continued") + chrome(motion)
-    body += opening_line("the journey", 49, 146, 89, -3, motion)
-    body += chrome_line("continues.", 49, 237, 94, -3.5, motion)
-    body += label("one commit at a time.", 54, 295, 27, SECONDARY)
-    return svg(900, 360, "To be continued", "The journey continues. One commit at a time.", body)
+    body += section_headline("the journey", "continues.", motion)
+    body += label("one commit at a time.", 54, 219, BODY_SIZE, SECONDARY)
+    return svg(900, 279, "To be continued", "The journey continues. One commit at a time.", body)
 
 
 def footer_status(motion):
-    body = (label("neel@localhost:~$", 54, 70, 26, SECONDARY) + cursor(331, 53, motion)
-            + line(54, 112, 846, 112) + label("neel parmar / 2026", 54, 152, 22, SECONDARY)
-            + status(570, 146, motion) + label("journey in progress", 846, 152, 22, SECONDARY, align="right"))
-    return svg(900, 180, "Journey in progress", "Neel Parmar, 2026. Journey in progress.", body)
+    body = (label("neel@localhost:~$", 54, 64, BODY_SIZE, SECONDARY) + cursor(310, 48, motion)
+            + line(54, 102, 846, 102) + label("neel parmar / 2026", 54, 139, DETAIL_SIZE, SECONDARY)
+            + status(578, 133, motion)
+            + label("journey in progress", 846, 139, DETAIL_SIZE, SECONDARY, align="right"))
+    return svg(900, 166, "Journey in progress", "Neel Parmar, 2026. Journey in progress.", body)
 
 
 def contact(name, index):
     x = 54 if index == 0 else 18
     finish = 246 if index == 2 else 300
     body = line(x, 1, finish, 1) + line(x, 70, finish, 70)
-    body += label(name, x + 10, 46, 30, INK, 500)
+    body += label(name, x + 10, 45, EMPHASIS_SIZE, INK, 500)
     body += label("→", finish - 27, 46, 28, SECONDARY, align="right")
     return svg(300, 71, name, f"Contact Neel on {name}." if name != "email" else "Email Neel Parmar.",
                body)

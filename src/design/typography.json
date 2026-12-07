@@ -1,0 +1,9 @@
+{
+  "name": { "size": 60, "weight": 700, "tracking": -1.8 },
+  "heading": { "size": 46, "weight": 500, "tracking": -1 },
+  "metric": 38,
+  "emphasis": 28,
+  "chapter": 25,
+  "body": 24,
+  "detail": 22
+}

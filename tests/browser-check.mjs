@@ -177,7 +177,8 @@ try {
     return capture({ ...clip, scale: 1 });
   }
 
-  const background = { x: 0, y: 552, width: 900, height: 16 };
+  const heroHeight = await evaluate('document.documentElement.viewBox.baseVal.height');
+  const background = { x: 0, y: heroHeight - 22, width: 900, height: 16 };
   const beforeBackground = await frame(0, background);
   const afterBackground = await frame(5.78, background);
   assert.equal(beforeBackground, afterBackground, 'The graphite background must remain still.');
