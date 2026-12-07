@@ -55,7 +55,8 @@ def main():
     files = list(assets.rglob("*.svg"))
     assert len(files) == 32, "Expected all 32 static and animated production SVG assets"
     for file in files:
-        validate(file, file.parent == assets)
+        contact_motion = file.parent == assets / "contacts" and file.stem in {"linkedin", "email"}
+        validate(file, file.parent == assets or contact_motion)
     for file in options.extras:
         validate(file)
     size = sum(file.stat().st_size for file in files)

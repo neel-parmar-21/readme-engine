@@ -59,6 +59,7 @@ body { margin: 0; background: var(--page); color: var(--ink); }
 .viewport { width: min(100%, var(--viewport)); margin: 0 auto; padding: 28px 16px 48px; }
 .readme { max-width: 900px; margin: 0 auto; }
 .readme p { margin: 0; background: #09090a; line-height: 0; text-align: center; }
+.readme p + p { margin-top: 16px; }
 .readme picture { display: block; }
 .readme a picture { display: inline; }
 .readme img { max-width: 100%; height: auto; vertical-align: top; }

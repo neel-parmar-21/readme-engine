@@ -119,6 +119,21 @@ test('supports zero contributions, no language bytes, and static SVG motion cont
   assert.doesNotMatch(result, /<animate/);
 });
 
+test('weekly chart totals match the contribution calendar in both motion modes', () => {
+  const expected = [stats.days[0].count];
+  for (let i = 1; i < stats.days.length; i += 7) {
+    expected.push(stats.days.slice(i, i + 7).reduce((sum, day) => sum + day.count, 0));
+  }
+  for (const motion of [true, false]) {
+    const svg = renderActivity(stats, { source: 'snapshot', motion, now });
+    const totals = [...svg.matchAll(/class="contribution-week" data-count="(\d+)"/g)].map((match) => Number(match[1]));
+    assert.deepEqual(totals, expected);
+    assert.equal(totals.reduce((sum, count) => sum + count, 0), stats.contributions);
+    assert.equal(svg.includes('id="week-light"'), motion);
+  }
+  assert.doesNotMatch(renderActivity(stats, { source: 'demo', now }), /class="contribution-week"/);
+});
+
 test('Vercel deployment pins preserve animated and static SVG responses', async (t) => {
   const snapshot = t.mock.method(globalThis, 'fetch', async () => Response.json(stats));
   const configuration = { repository: options.repository, now };

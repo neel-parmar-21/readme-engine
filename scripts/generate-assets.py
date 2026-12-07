@@ -6,6 +6,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
+import scenes
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,15 +73,14 @@ def animate(attribute, values, duration, times=None, begin=None):
             f'{key_times}{delay} repeatCount="indefinite"/>')
 
 
-def heading_sweep(phase=.25):
-    duration = 4.8
+def heading_sweep(phase=.25, duration=4.0):
     return ('<animateTransform attributeName="gradientTransform" type="translate" '
             f'values="-.68 0;.68 0;-.68 0" keyTimes="0;.5;1" dur="{duration}s" '
             f'begin="{number(-phase * duration)}s" repeatCount="indefinite"/>')
 
 
-def chrome(motion):
-    drift = heading_sweep() if motion else ""
+def chrome(motion, duration=4.0):
+    drift = heading_sweep(duration=duration) if motion else ""
     return f'''<defs>
       <linearGradient id="base-metal" x2=".12" y2="1">
         <stop stop-color="#DADAE2"/><stop offset=".32" stop-color="#9B9BA9"/>
@@ -184,7 +184,7 @@ def sculpture(motion):
 def hero(motion):
     header = "".join(f'<circle cx="{x}" cy="35" r="4" fill="{c}"/>'
                      for x, c in ((54, "#8D8D96"), (69, "#62626C"), (84, "#404049")))
-    body = f'''{chrome(motion)}
+    body = f'''{chrome(motion, duration=4.8)}
       {header}{label('neel / personal space', 106, 41, DETAIL_SIZE, SECONDARY)}
       {status(650, 35, motion)}{label('session active', 846, 41, DETAIL_SIZE, SECONDARY, align='right')}
       {line(54, 66, 846, 66)}{label('~ $ whoami', 54, 116, DETAIL_SIZE, SECONDARY)}
@@ -202,14 +202,14 @@ def hero(motion):
 def introduction(motion):
     body = (chapter("01", "a little about me") + chrome(motion)
             + section_headline("a work", "in progress.", motion)
-            + label("exploring the intersection of technology,", 54, 218, BODY_SIZE, SECONDARY)
-            + label("logic and design.", 54, 247, BODY_SIZE, SECONDARY)
-            + line(54, 280, 846, 280)
-            + label("computer science engineering", 54, 320, EMPHASIS_SIZE, INK, 500)
-            + label("CodingGita", 54, 352, DETAIL_SIZE, SECONDARY)
-            + label("2026—30", 846, 330, EMPHASIS_SIZE, SECONDARY, 500, align="right"))
-    return svg(900, 412, "A little about me",
-               "A work in progress. Exploring the intersection of technology, logic and design. "
+            + label("technology, logic and design.", 54, 224, BODY_SIZE, SECONDARY)
+            + scenes.shadow_defs() + scenes.place(scenes.workspace(motion), 525, 259)
+            + line(54, 318, 846, 318)
+            + label("computer science engineering", 54, 359, EMPHASIS_SIZE, INK, 500)
+            + label("CodingGita", 54, 390, DETAIL_SIZE, SECONDARY)
+            + label("2026—30", 846, 370, EMPHASIS_SIZE, SECONDARY, 500, align="right"))
+    return svg(900, 435, "A little about me",
+               "A work in progress. A dimensional workspace shows code, a UI design mockup, and a drawing tablet. "
                "B.Tech Computer Science Engineering at CodingGita, 2026 to 2030. UI/UX design interest.", body)
 
 
@@ -221,43 +221,67 @@ def icon(name, x, y, size, fill, extra=""):
 
 
 def toolkit(motion):
-    body = chapter("02", "my creative toolkit") + chrome(motion)
-    body += '''<defs><linearGradient id="icon-metal" x2=".12" y2="1">
-      <stop stop-color="#F4F4F6"/><stop offset=".36" stop-color="#B6B6C0"/>
-      <stop offset=".51" stop-color="#E8E8ED"/><stop offset=".57" stop-color="#888893"/>
-      <stop offset=".84" stop-color="#CDCDD5"/><stop offset="1" stop-color="#E8E8ED"/>
+    body = chapter("02", "my creative toolkit") + chrome(motion) + scenes.shadow_defs()
+    glint = ('<animateTransform attributeName="gradientTransform" type="translate" '
+             'values="-.34 0;.34 0;-.34 0" dur="4.8s" repeatCount="indefinite"/>') if motion else ""
+    body += f'''<defs><linearGradient id="logo-face" x1="0" y1=".15" x2="1" y2=".8">
+      <stop stop-color="#92949F"/><stop offset=".32" stop-color="#B7B9C4"/>
+      <stop offset=".49" stop-color="#F5F5F8"/><stop offset=".66" stop-color="#C1C3CC"/>
+      <stop offset="1" stop-color="#888A96"/>{glint}
     </linearGradient></defs>'''
     body += section_headline("the tools behind", "the ideas.", motion)
     names = ("HTML", "CSS", "JavaScript", "Python", "Figma", "Git", "GitHub", "VS Code")
-    for index, (name, key) in enumerate(zip(names, ICONS)):
-        col, row = index % 4, index // 4
-        x, y = 153 + col * 198, 220 + row * 116
-        glow = animate("opacity", ".60;.96;.60;.60", 6.8, "0;.15;.33;1", f"-{index * .84}s") if motion else ""
-        body += f'<g opacity=".83">{icon(key, x - 21, y, 42, "url(#icon-metal)")}{glow}</g>'
-        body += label(name, x, y + 74, BODY_SIZE, INK, 500, align="center")
-    for x in (252, 450, 648):
-        body += line(x, 207, x, 432)
-    body += line(54, 316, 846, 316)
-    body += label("UI/UX design", 54, 471, DETAIL_SIZE, SECONDARY)
-    return svg(900, 530, "My creative toolkit",
-               "The tools behind the ideas: HTML, CSS, JavaScript, Python, Figma, Git, GitHub, and Visual Studio Code. UI/UX design.",
+    marks = tuple(zip(names, ICONS))
+    left, right = 54, 816
+    for row, y in enumerate((327, 509)):
+        body += scenes.shadow((left + right) // 2, y + 12, 430, 19)
+        body += scenes.polygon(((left, y), (right, y), (right + 31, y - 28), (left + 31, y - 28)), "#212229")
+        body += scenes.polygon(((left, y), (right, y), (right, y + 9), (left, y + 9)), "#121318")
+        body += scenes.polygon(((right, y), (right + 31, y - 28), (right + 31, y - 19), (right, y + 9)), "#2A2B34")
+        body += line(left, y, right, y, "#3B3C45")
+        for col, (name, key) in enumerate(marks[row * 4:row * 4 + 4]):
+            x = 153 + col * 198
+            mark_id = f"tool-{key}"
+            geometry = icon(key, -29, -29, 58, "inherit")
+            phase = -(row * 4 + col) * .52
+            duration = 4.6
+            shadow = scenes.shadow(x + 5, y - 12, 36, 8)
+            body += (f'<defs><g id="{mark_id}">{geometry}</g></defs>'
+                     f'<g opacity=".85">{shadow}{scenes.pulse(motion, ".85;.35;.85", duration, phase)}</g>')
+            layers = "".join(f'<use href="#{mark_id}" transform="translate({step} {step})" fill="{shade}"/>'
+                             for step, shade in ((7, "#35363D"), (5, "#52545F"), (3, "#646674")))
+            layers += f'<use href="#{mark_id}" fill="url(#logo-face)"/>'
+            lift = scenes.move(motion, "0 0;0 -21;0 0", duration, phase)
+            tilt = scenes.tilt(motion, "-8;8;-8", duration, phase)
+            title = label(name, x, y + 48, BODY_SIZE, INK, 500, align="center")
+            body += (f'<g transform="translate({x} {y - 63})"><g class="toolkit-mark">'
+                     f'{lift}<g>{tilt}{layers}</g></g></g><g class="toolkit-label">{title}</g>')
+    body += label("UI/UX design", 54, 617, DETAIL_SIZE, SECONDARY)
+    return svg(900, 659, "My creative toolkit",
+               "Dimensional marks for HTML, CSS, JavaScript, Python, Figma, Git, GitHub, and Visual Studio Code. UI/UX design.",
                body)
 
 
 def interests(motion):
     body = chapter("03", "beyond the familiar") + chrome(motion)
     body += section_headline("curiosity has", "no limits.", motion)
-    for index, interest in enumerate(("full-stack", "artificial intelligence", "problem-solving", "app development")):
-        x, y = (54 if index % 2 == 0 else 463), (222 + index // 2 * 80)
-        body += line(x, y - 12, x + 383, y - 12)
-        glow = animate("opacity", ".30;.9;.30;.30", 7.5, "0;.17;.33;1", f"-{index * 1.64}s") if motion else ""
-        body += f'<g opacity=".64">{line(x, y - 12, x + 41, y - 12, INK)}{glow}</g>'
-        body += label(f"0{index + 1} —", x, y + 30, DETAIL_SIZE, SECONDARY)
-        body += label(interest, x + 60, y + 30, DETAIL_SIZE, INK, 500)
-    body += label("new interests. new possibilities.", 54, 402, BODY_SIZE, SECONDARY)
-    return svg(900, 457, "Beyond the familiar", "Curiosity has no limits. "
+    interests = (
+        ("full-stack", "M2 7l9-5 9 5-9 5-9-5Zm0 4.5 9 5 9-5m-18 4.5 9 5 9-5"),
+        ("artificial intelligence", "M6 6h10v10H6zM9 9h4v4H9zM9 2v4m4-4v4m-4 10v4m4-4v4M2 9h4m-4 4h4m10-4h4m-4 4h4"),
+        ("problem-solving", "M3 5h6V4a2 2 0 0 1 4 0v1h6v5h1a2 2 0 0 1 0 4h-1v5h-6v-1a2 2 0 0 0-4 0v1H3v-5h1a2 2 0 0 0 0-4H3Z"),
+        ("app development", "M7 2h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm2.5 3h3m-2 12h1"),
+    )
+    for index, (name, mark) in enumerate(interests):
+        x, y = (54 if index % 2 == 0 else 463), (234 + index // 2 * 48)
+        shimmer = scenes.pulse(motion, ".7;1;.7", 4.4, -index * .65)
+        body += (f'<g class="interest-label" aria-label="{escape(name)}">'
+                 f'<g class="interest-icon" aria-hidden="true" transform="translate({x} {y - 20})" opacity=".85">'
+                 f'<path d="{mark}" fill="none" stroke="{INK}" stroke-width="1.65" '
+                 f'stroke-linecap="round" stroke-linejoin="round"/>{shimmer}</g>'
+                 f'{label(name, x + 42, y, BODY_SIZE, INK, 500)}</g>')
+    return svg(900, 326, "Beyond the familiar", "Curiosity has no limits. "
                "Exploring full-stack development, artificial intelligence and machine learning, "
-               "problem-solving including data structures and algorithms, and app development.", body)
+               "problem-solving with data structures and algorithms, and app development.", body)
 
 
 def progress(motion):
@@ -270,7 +294,7 @@ def timeline(motion, year):
     xs = (86, 268, 450, 632, 814)
     body = (chapter("05", "the road ahead") + chrome(motion)
             + section_headline("the story", "is just beginning.", motion)
-            + '<g transform="translate(0 -45)">'
+            + '<g>'
             + line(xs[0], 329, xs[-1], 329, "#53535D"))
     if motion:
         travel = ('<animateTransform attributeName="transform" type="translate" '
@@ -280,8 +304,8 @@ def timeline(motion, year):
           <linearGradient id="track-light"><stop stop-color="#F5F5FA" stop-opacity="0"/>
           <stop offset="1" stop-color="#F5F5FA"/></linearGradient></defs>
           <g clip-path="url(#track-clip)"><g opacity="0">{fade}<g>{travel}
-            <rect x="-34" y="327" width="120" height="4" fill="url(#track-light)"/>
-            <circle cx="86" cy="329" r="10" fill="#E4E4E7" opacity=".25"/>
+            <rect x="-58" y="326" width="144" height="6" fill="url(#track-light)"/>
+            <circle cx="86" cy="329" r="12" fill="#E4E4E7" opacity=".36"/>
             <circle cx="86" cy="329" r="4.2" fill="#FFF"/>
           </g></g></g>'''
     for index, (x, milestone) in enumerate(zip(xs, ("foundation", "build", "expand", "experience", "graduate"))):
@@ -290,11 +314,15 @@ def timeline(motion, year):
         color = INK if current else SECONDARY
         body += label(str(stage), x, 295, 29, color, 700 if current else 500, align="center")
         body += f'<circle cx="{x}" cy="329" r="6" fill="{BG}" stroke="{color}" stroke-width="1.6"/>'
+        pose = ""
         if motion:
             center = .07 + .86 * index / 4
             keys = f"0;{center - .065:.4f};{center:.4f};{center + .065:.4f};1"
             pulse = animate("opacity", "0;0;.95;0;0", 7.4, keys)
             body += f'<circle cx="{x}" cy="329" r="7" opacity="0" fill="#FFF">{pulse}</circle>'
+            pose = ('<animateTransform attributeName="transform" type="translate" '
+                    f'values="0 0;0 0;0 -14;0 0;0 0" keyTimes="{keys}" dur="7.4s" repeatCount="indefinite"/>')
+        body += scenes.place(f'<g class="milestone-art">{scenes.academic(index)}{pose}</g>', x - 40, 262, .82)
         body += label(milestone, x, 375, BODY_SIZE, color, align="center")
         stage_label = "current" if current else ("planned" if stage > year else "")
         if stage_label:
@@ -304,22 +332,34 @@ def timeline(motion, year):
             "2028 expand, 2029 experience, and 2030 graduate. Future stages are planned. "
             f"Current marked stage: {year}." if 2026 <= year <= 2030
             else "Academic plan: 2026 foundation, 2027 build, 2028 expand, 2029 experience, 2030 graduate.")
-    return svg(900, 488, "The road ahead", desc, body)
+    desc += " Dimensional milestones show course books, an editor, an open book, a briefcase, and a graduation cap."
+    return svg(900, 522, "The road ahead", desc, body)
 
 
 def philosophy(motion):
     body = chapter("06", "the mindset") + chrome(False)
-    for index, word in enumerate(("learn.", "build.", "improve.", "create.")):
-        x, y = (50 if index % 2 == 0 else 463), (HEADING_BASELINE + index // 2 * 66)
+    steps = (
+        ("learn.", "M12 5v16M12 5C8 2 4 2 2 3v16c4-1 7-1 10 2 3-3 6-3 10-2V3c-2-1-6-1-10 2Z"),
+        ("build.", "M9 6 3 12l6 6m6-12 6 6-6 6"),
+        ("improve.", "M3 19 10 12l4 4 7-10m-6 0h6v6"),
+        ("create.", "M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10 6 0 10-4 10-10Z"),
+    )
+    for index, (word, mark) in enumerate(steps):
+        x, y = (54 if index % 2 == 0 else 463), (123 + index // 2 * 65)
         sheen = f"sheen-mindset-{index}"
         if motion:
             body += (f'<defs><linearGradient id="{sheen}" href="#sheen">{heading_sweep(.25 + index * .25)}'
                      '</linearGradient></defs>')
-        body += section_line(word, x, y, motion, key=f"mindset-{index}", sheen=sheen)
-    body += line(54, 221, 846, 221)
-    body += label("understand before building.", 54, 266, BODY_SIZE, SECONDARY)
-    body += label("improve with every commit.", 54, 298, BODY_SIZE, SECONDARY)
-    return svg(900, 356, "The mindset", "Learn. Build. Improve. Create. Understand before building. Improve with every commit.",
+        pulse = scenes.pulse(motion, ".48;1;.48", 4.0, -index * .65)
+        lift = scenes.move(motion, "0 2;0 -4;0 2", 4.0, -index * .65)
+        body += (f'<g class="mindset-icon" aria-hidden="true" transform="translate({x} {y - 29})" '
+                 f'fill="none" stroke="{INK}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" '
+                 f'opacity=".85"><g><path d="{mark}"/>{pulse}{lift}</g></g>')
+        body += section_line(word, x + 40, y, motion, key=f"mindset-{index}", sheen=sheen)
+    body += label("understand before building.", 54, 246, BODY_SIZE, SECONDARY)
+    return svg(900, 291, "The mindset",
+               "An idea becomes a finished interface. Learn from a paper sketch, build the wireframe, improve it after a review, "
+               "and create the finished layout. Understand before building. Improve with every commit.",
                body)
 
 
@@ -331,17 +371,34 @@ def footer(motion):
 
 
 def footer_status(motion):
+    indicator = status(578, 133, False)
+    if motion:
+        indicator = ('<circle cx="578" cy="133" r="4" fill="#E4E4E7" opacity=".7">'
+                     + animate("r", "4;7;4", 2.6) + animate("opacity", ".45;1;.45", 2.6) + '</circle>')
     body = (label("neel@localhost:~$", 54, 64, BODY_SIZE, SECONDARY) + cursor(310, 48, motion)
             + line(54, 102, 846, 102) + label("neel parmar / 2026", 54, 139, DETAIL_SIZE, SECONDARY)
-            + status(578, 133, motion)
+            + indicator
             + label("journey in progress", 846, 139, DETAIL_SIZE, SECONDARY, align="right"))
     return svg(900, 166, "Journey in progress", "Neel Parmar, 2026. Journey in progress.", body)
 
 
-def contact(name, width, x, finish):
+def contact(name, width, x, finish, motion):
     body = line(x, 1, finish, 1) + line(x, 70, finish, 70)
-    body += label(name, x + 10, 45, EMPHASIS_SIZE, INK, 500)
-    body += label("→", finish - 27, 46, 28, SECONDARY, align="right")
+    icon = ""
+    if name == "linkedin":
+        icon = (f'<rect x="1" y="1" width="22" height="22" rx="3" fill="{SECONDARY}"/>'
+                f'<circle cx="6.5" cy="7" r="1.4" fill="{BG}"/>'
+                f'<path d="M6.5 11v7m5 0v-7m0 3a3 3 0 0 1 6 0v4" fill="none" '
+                f'stroke="{BG}" stroke-width="2.4" stroke-linecap="round"/>')
+    elif name == "email":
+        icon = (f'<g fill="none" stroke="{SECONDARY}" stroke-width="1.7" stroke-linejoin="round">'
+                '<rect x="1" y="4" width="22" height="16" rx="2"/><path d="m2 6 10 8L22 6"/></g>')
+    if icon:
+        shift = scenes.move(motion, "0 0;0 -4;0 0", 3.6)
+        body += f'<g class="contact-icon" aria-hidden="true" transform="translate({x + 10} 24)"><g>{icon}{shift}</g></g>'
+    body += label(name, x + (47 if icon else 10), 45, EMPHASIS_SIZE, INK, 500)
+    arrow = label("→", finish - 27, 46, 28, SECONDARY, align="right")
+    body += f'<g>{arrow}{scenes.move(motion and bool(icon), "0 0;9 0;0 0", 3.6)}</g>' if icon else arrow
     return svg(width, 71, name, f"Contact Neel on {name}." if name != "email" else "Email Neel Parmar.",
                body)
 
@@ -365,10 +422,9 @@ def main():
         if not options.static_only:
             write_asset(f"{name}.svg", render(True))
     for name, width, start, end in (("github", 300, 54, 300), ("linkedin", 450, 54, 432), ("email", 450, 18, 396)):
-        artwork = contact(name, width, start, end)
-        write_asset(f"static/contacts/{name}.svg", artwork)
+        write_asset(f"static/contacts/{name}.svg", contact(name, width, start, end, False))
         if not options.static_only:
-            write_asset(f"contacts/{name}.svg", artwork)
+            write_asset(f"contacts/{name}.svg", contact(name, width, start, end, True))
     for name in ICONS:
         write_asset(f"icons/{name}.svg", svg(48, 48, name, f"{name} mark.", icon(name, 6, 6, 36, INK)))
 
