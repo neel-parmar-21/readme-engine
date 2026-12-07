@@ -338,13 +338,11 @@ def footer_status(motion):
     return svg(900, 166, "Journey in progress", "Neel Parmar, 2026. Journey in progress.", body)
 
 
-def contact(name, index):
-    x = 54 if index == 0 else 18
-    finish = 246 if index == 2 else 300
+def contact(name, width, x, finish):
     body = line(x, 1, finish, 1) + line(x, 70, finish, 70)
     body += label(name, x + 10, 45, EMPHASIS_SIZE, INK, 500)
     body += label("→", finish - 27, 46, 28, SECONDARY, align="right")
-    return svg(300, 71, name, f"Contact Neel on {name}." if name != "email" else "Email Neel Parmar.",
+    return svg(width, 71, name, f"Contact Neel on {name}." if name != "email" else "Email Neel Parmar.",
                body)
 
 
@@ -366,8 +364,8 @@ def main():
         write_asset(f"static/{name}.svg", render(False))
         if not options.static_only:
             write_asset(f"{name}.svg", render(True))
-    for index, name in enumerate(("github", "linkedin", "email")):
-        artwork = contact(name, index)
+    for name, width, start, end in (("github", 300, 54, 300), ("linkedin", 450, 54, 432), ("email", 450, 18, 396)):
+        artwork = contact(name, width, start, end)
         write_asset(f"static/contacts/{name}.svg", artwork)
         if not options.static_only:
             write_asset(f"contacts/{name}.svg", artwork)

@@ -78,7 +78,7 @@ async function shinePixels(before, after, regions) {
 
 try {
   if (screenshots) await mkdir(screenshots, { recursive: true });
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 390, 391, 768, 1440]) {
     await command('Emulation.setDeviceMetricsOverride', {
       width, height: 960, deviceScaleFactor: 1, mobile: false,
     });
@@ -90,16 +90,18 @@ try {
       const actual = await evaluate(`(async () => {
         const images = [...document.querySelectorAll('.readme img')];
         await Promise.all(images.map(image => image.decode()));
-        const [linkedin, email] = [...document.querySelectorAll('.readme a img')].map(image => image.getBoundingClientRect());
+        const contacts = [...document.querySelectorAll('.readme a img')];
+        const [linkedin, email] = contacts.map(image => image.getBoundingClientRect());
         const panel = document.querySelector('.readme p').getBoundingClientRect();
         return {
           images: images.map(image => image.currentSrc),
           links: [...document.querySelectorAll('.readme a')].map(link => link.href),
           toolkitIncludesGitHub: !!images.find(image => image.currentSrc.endsWith('/toolkit.svg'))?.alt.includes('GitHub'),
-          contactGap: email.left - linkedin.right,
+          contactGap: Math.abs(email.left - linkedin.right),
           sameRow: linkedin.top === email.top,
           equalWidth: linkedin.width === email.width,
-          centered: Math.abs((linkedin.left - panel.left) - (panel.right - email.right)) < 1,
+          fullWidth: Math.abs(linkedin.left - panel.left) < 1 && Math.abs(email.right - panel.right) < 1,
+          contactArtworkWidths: contacts.map(image => image.naturalWidth),
           broken: images.filter(image => !image.naturalWidth || !image.alt).length,
           overflow: document.documentElement.scrollWidth > innerWidth,
           disclosure: !!document.querySelector('.readme details'),
@@ -115,9 +117,10 @@ try {
       assert.equal(actual.disclosure, false);
       assert.deepEqual(actual.links, ['https://www.linkedin.com/in/neelparmar21', 'https://mail.google.com/mail/?tf=cm&to=neel.parmar.cg%40gmail.com']);
       assert.ok(actual.toolkitIncludesGitHub);
-      assert.ok(actual.sameRow && actual.equalWidth && actual.centered && actual.contactGap > 0);
+      assert.ok(actual.sameRow && actual.equalWidth && actual.fullWidth && actual.contactGap < 1);
+      assert.deepEqual(actual.contactArtworkWidths, [450, 450]);
       assert.equal(actual.background, theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(13, 17, 23)');
-      console.log(`PASS ${width}px ${theme} ${motion}: 13 images, one snake, two centered contact links`);
+      console.log(`PASS ${width}px ${theme} ${motion}: 13 images, one snake, two full-width contact panels`);
       if (screenshots && ((width === 390 && theme === 'light') || (width === 1440 && theme === 'dark'))) {
         const height = await evaluate('document.documentElement.scrollHeight');
         const image = await capture({ x: 0, y: 0, width, height, scale: 1 });
