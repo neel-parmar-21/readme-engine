@@ -1,7 +1,6 @@
 export const contacts = [
-  ['github', 'GitHub', 'https://github.com/neel-parmar-21'],
-  ['linkedin', 'LinkedIn', 'https://www.linkedin.com/in/neel-parmar-230b43427'],
-  ['email', 'Email', 'mailto:neel.parmar.cg@gmail.com'],
+  ['linkedin', 'LinkedIn', 'https://www.linkedin.com/in/neelparmar21'],
+  ['email', 'Email via Gmail', 'https://mail.google.com/mail/?tf=cm&to=neel.parmar.cg%40gmail.com'],
 ];
 
 const chapters = [
@@ -27,8 +26,8 @@ export function profileMarkup({ assets, stats, statsStatic, snake }) {
   const snakePicture = picture(`${snake}/github-contribution-grid-snake.svg`,
     `${snake}/github-contribution-grid-snake-static.svg`, 'Animated contribution snake using Neel Parmar’s GitHub contribution grid.');
   const links = contacts.map(([asset, label, href]) => (
-    `<a href="${href}">${picture(`${assets}/contacts/${asset}.svg`, `${assets}/static/contacts/${asset}.svg`, label, '33%')}</a>`
-  )).join('');
+    `<a href="${href.replaceAll('&', '&amp;')}">${picture(`${assets}/contacts/${asset}.svg`, `${assets}/static/contacts/${asset}.svg`, label, '33%')}</a>`
+  )).join('&nbsp;&nbsp;');
   images.splice(8, 0, links);
   images.splice(5, 0, activity, snakePicture);
   return `<p align="center">\n${images.join('\n')}\n</p>\n`;

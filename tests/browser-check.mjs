@@ -90,25 +90,34 @@ try {
       const actual = await evaluate(`(async () => {
         const images = [...document.querySelectorAll('.readme img')];
         await Promise.all(images.map(image => image.decode()));
+        const [linkedin, email] = [...document.querySelectorAll('.readme a img')].map(image => image.getBoundingClientRect());
+        const panel = document.querySelector('.readme p').getBoundingClientRect();
         return {
           images: images.map(image => image.currentSrc),
           links: [...document.querySelectorAll('.readme a')].map(link => link.href),
+          toolkitIncludesGitHub: !!images.find(image => image.currentSrc.endsWith('/toolkit.svg'))?.alt.includes('GitHub'),
+          contactGap: email.left - linkedin.right,
+          sameRow: linkedin.top === email.top,
+          equalWidth: linkedin.width === email.width,
+          centered: Math.abs((linkedin.left - panel.left) - (panel.right - email.right)) < 1,
           broken: images.filter(image => !image.naturalWidth || !image.alt).length,
           overflow: document.documentElement.scrollWidth > innerWidth,
           disclosure: !!document.querySelector('.readme details'),
           background: getComputedStyle(document.body).backgroundColor,
         };
       })()`);
-      assert.equal(actual.images.length, 14);
+      assert.equal(actual.images.length, 13);
       assert.equal(actual.images.filter((url) => url.includes('/preview/snake/')).length, 1);
-      assert.equal(actual.images.filter((url) => url.includes('/assets/static/')).length, motion === 'reduce' ? 12 : 0);
+      assert.equal(actual.images.filter((url) => url.includes('/assets/static/')).length, motion === 'reduce' ? 11 : 0);
       assert.equal(actual.images.find((url) => url.includes('/api/stats')).endsWith('?motion=off'), motion === 'reduce');
       assert.equal(actual.broken, 0);
       assert.equal(actual.overflow, false);
       assert.equal(actual.disclosure, false);
-      assert.deepEqual(actual.links, ['https://github.com/neel-parmar-21', 'https://www.linkedin.com/in/neel-parmar-230b43427', 'mailto:neel.parmar.cg@gmail.com']);
+      assert.deepEqual(actual.links, ['https://www.linkedin.com/in/neelparmar21', 'https://mail.google.com/mail/?tf=cm&to=neel.parmar.cg%40gmail.com']);
+      assert.ok(actual.toolkitIncludesGitHub);
+      assert.ok(actual.sameRow && actual.equalWidth && actual.centered && actual.contactGap > 0);
       assert.equal(actual.background, theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(13, 17, 23)');
-      console.log(`PASS ${width}px ${theme} ${motion}: 14 images, one snake, three contact links`);
+      console.log(`PASS ${width}px ${theme} ${motion}: 13 images, one snake, two centered contact links`);
       if (screenshots && ((width === 390 && theme === 'light') || (width === 1440 && theme === 'dark'))) {
         const height = await evaluate('document.documentElement.scrollHeight');
         const image = await capture({ x: 0, y: 0, width, height, scale: 1 });
@@ -160,13 +169,32 @@ try {
   console.log('PASS preview controls, embedded hero motion, and timeline travel, wrap, and all five synchronized pulses');
 
   for (const asset of [
-    '/assets/footer-status.svg', '/assets/contacts/github.svg', '/assets/contacts/linkedin.svg',
+    '/assets/footer-status.svg', '/assets/contacts/linkedin.svg',
     '/assets/contacts/email.svg', '/api/stats', '/preview/snake/github-contribution-grid-snake.svg',
   ]) {
     await navigate(`${preview}${asset}`);
     assert.equal(await evaluate(`document.documentElement.querySelector(':scope > rect')?.getAttribute('fill') === '#09090A' &&
       !document.documentElement.querySelector('svg')`), true, asset);
   }
+
+  for (const suffix of ['', '?motion=off']) {
+    await navigate(`${preview}/api/stats${suffix}`);
+    const legend = await evaluate(`(() => {
+      const entries = [...document.querySelectorAll('.language-entry')];
+      return {
+        count: entries.length,
+        hasMotion: !!document.querySelector('animate, animateTransform'),
+        aligned: entries.every(entry => {
+          const [swatch, label, share] = [...entry.children].map(node => node.getBoundingClientRect());
+          return swatch.right < label.left && label.right < share.left
+            && label.top < share.bottom && share.top < label.bottom;
+        }),
+      };
+    })()`);
+    assert.ok(legend.count > 0 && legend.count <= 6 && legend.aligned);
+    assert.equal(legend.hasMotion, !suffix);
+  }
+  console.log('PASS language markers, labels and percentages are separated in both statistics modes');
 
   await navigate(`${preview}/assets/hero.svg`);
   assert.equal(await evaluate(`!!document.querySelector('#code-face') &&

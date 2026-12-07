@@ -263,7 +263,7 @@ def interests(motion):
 def progress(motion):
     body = (chapter("04", "traces of progress") + chrome(motion)
             + section_headline("small steps.", "consistent progress.", motion))
-    return svg(900, 221, "Traces of progress", "Small steps. Consistent progress. GitHub activity follows.", body)
+    return svg(900, 206, "Traces of progress", "Small steps. Consistent progress. GitHub activity follows.", body)
 
 
 def timeline(motion, year):

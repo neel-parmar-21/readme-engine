@@ -2,14 +2,14 @@ import { lookup } from 'node:dns';
 import { writeFile } from 'node:fs/promises';
 import { Agent, get } from 'node:https';
 import { setTimeout as delay } from 'node:timers/promises';
-import { profileMarkup } from '../src/design/composition.js';
+import { contacts, profileMarkup } from '../src/design/composition.js';
 import { unavailableSvg } from '../src/github/render.js';
 
 const [engine, outputFile] = process.argv.slice(2);
 const snake = 'https://raw.githubusercontent.com/neel-parmar-21/neel-parmar-21/output';
 const svgNames = [
   'hero', 'introduction', 'toolkit', 'interests', 'progress', 'timeline', 'philosophy', 'footer', 'footer-status',
-  'contacts/github', 'contacts/linkedin', 'contacts/email',
+  ...contacts.map(([asset]) => `contacts/${asset}`),
 ];
 const REQUEST_TIMEOUT_MS = 30_000;
 const RETRY_DELAYS_MS = [1_000, 2_000];
