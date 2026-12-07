@@ -1,0 +1,10 @@
+{
+  "background": "#09090A",
+  "secondaryBackground": "#121214",
+  "surface": "#202024",
+  "separator": "#303036",
+  "muted": "#85858E",
+  "secondary": "#A1A1AA",
+  "text": "#E4E4E7",
+  "highlight": "#FFFFFF"
+}

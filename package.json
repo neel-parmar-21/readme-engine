@@ -1,0 +1,12 @@
+{
+  "name": "neel-readme-engine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "preview": "node --env-file-if-exists=.env preview/start.js"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}
