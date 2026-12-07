@@ -59,6 +59,7 @@ test('rejects malformed, inconsistent and future snapshots', () => {
 test('paginates repositories and languages, excludes forks and serves live SVG', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(url, 'https://api.github.com/graphql');
+    assert.equal(init.headers.authorization, 'Bearer test-token');
     const { query, variables } = JSON.parse(init.body);
     if (query.includes('query Activity')) return Response.json({ data: githubData() });
     if (query.includes('query EarlierDays')) {
@@ -84,7 +85,14 @@ test('paginates repositories and languages, excludes forks and serves live SVG',
   assert.equal(answer.headers.get('x-stats-source'), 'live');
   assert.match(answer.headers.get('content-type'), /image\/svg\+xml/);
   assert.match(answer.headers.get('vercel-cdn-cache-control'), /s-maxage=3600/);
-  assert.match(await answer.text(), /repeatCount="indefinite"/);
+  const animated = await answer.text();
+  assert.match(animated, /repeatCount="indefinite"/);
+  const staticAnswer = await serveStats(new Request(request.url + '?motion=off&dpl=dpl_test'), options);
+  assert.equal(staticAnswer.status, 200);
+  assert.deepEqual([...staticAnswer.headers], [...answer.headers]);
+  const still = await staticAnswer.text();
+  assert.doesNotMatch(still, /<animate/);
+  assert.equal(still.match(/<desc[^>]*>.*?<\/desc>/)[0], animated.match(/<desc[^>]*>.*?<\/desc>/)[0]);
 });
 
 test('uses labeled snapshots after GraphQL failures and rate limits', async (t) => {
@@ -109,6 +117,44 @@ test('supports zero contributions, no language bytes, and static SVG motion cont
   const result = renderActivity(validateSnapshot(empty, now), { motion: false, now });
   assert.match(result, /0 contributions, 0 public repositories/);
   assert.doesNotMatch(result, /<animate/);
+});
+
+test('Vercel deployment pins preserve animated and static SVG responses', async (t) => {
+  const snapshot = t.mock.method(globalThis, 'fetch', async () => Response.json(stats));
+  const configuration = { repository: options.repository, now };
+  for (const [query, animated] of [
+    ['', true],
+    ['?dpl=dpl_test', true],
+    ['?motion=off', false],
+    ['?motion=off&dpl=dpl_test', false],
+    ['?dpl=dpl_test&motion=off', false],
+    ['?dpl=dpl_test&motion=%6Fff', false],
+  ]) {
+    const url = request.url + query;
+    const result = await serveStats(new Request(url), configuration);
+    assert.equal(result.status, 200, url);
+    assert.match(result.headers.get('content-type'), /^image\/svg\+xml/);
+    assert.equal(result.headers.get('x-stats-source'), 'snapshot');
+    assert.match(result.headers.get('vercel-cdn-cache-control'), /s-maxage=300/);
+    const svg = await result.text();
+    assert.match(svg, new RegExp(`${stats.contributions} contributions, ${stats.repositories} public repositories`));
+    assert.equal(/<animate/.test(svg), animated, url);
+
+    const head = await serveStats(new Request(url, { method: 'HEAD' }), configuration);
+    assert.equal(head.status, 200, url);
+    assert.deepEqual([...head.headers], [...result.headers]);
+    assert.equal(await head.text(), '');
+  }
+  const successfulCalls = snapshot.mock.callCount();
+  for (const query of [
+    '?motion=on', '?motion=', '?motion=off&motion=off',
+    '?dpl=dpl_test&motion=off&motion=on', '?dpl=dpl_test&user=unapproved',
+  ]) {
+    const result = await serveStats(new Request(request.url + query), configuration);
+    assert.equal(result.status, 400, query);
+    assert.equal(await result.text(), 'Invalid statistics options.');
+  }
+  assert.equal(snapshot.mock.callCount(), successfulCalls);
 });
 
 test('missing authentication, missing or invalid snapshots and HTTP method handling', async (t) => {

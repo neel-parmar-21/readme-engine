@@ -29,9 +29,13 @@ export async function serveStats(request, { token, repository, now = new Date() 
   if (!['GET', 'HEAD'].includes(request.method)) {
     return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
   }
-  const search = new URL(request.url).search;
-  if (search && search !== '?motion=off') return new Response('Invalid statistics options.', { status: 400 });
-  const motion = !search;
+  const params = new URL(request.url).searchParams;
+  // Vercel can forward its Skew Protection deployment pin alongside application options.
+  params.delete('dpl');
+  const motion = params.size === 0;
+  if (!motion && (params.size !== 1 || params.get('motion') !== 'off')) {
+    return new Response('Invalid statistics options.', { status: 400 });
+  }
   if (token) {
     try {
       return response(request, renderActivity(await fetchActivity(token, now), { motion, now }), 'live', 3600);
